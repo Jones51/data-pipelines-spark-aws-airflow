@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Datasets (grandes demais para o Git) e saídas do Spark
+data/
+spark-warehouse/
+metastore_db/
+derby.log
+*.crc
+
+# Jupyter / IDE
+.ipynb_checkpoints/
+.vscode/
