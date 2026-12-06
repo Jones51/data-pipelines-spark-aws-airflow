@@ -1,0 +1,19 @@
+# Postgres source for the bookings_postgres_pipeline DAG.
+# Credentials come from docker/.env (copy docker/.env.example; never commit .env).
+#   docker compose -f docker/docker-compose.yaml up -d
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in docker/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-rental_site}
+    ports:
+      - "127.0.0.1:5432:5432"  # local machine only
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../sql/create_bookings.sql:/docker-entrypoint-initdb.d/01_create_bookings.sql:ro
+
+volumes:
+  postgres_data:

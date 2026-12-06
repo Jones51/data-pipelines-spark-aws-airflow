@@ -1,7 +1,7 @@
 [project]
-name = "pyspark-study"
-version = "0.1.0"
-description = "Add your description here"
+name = "data-pipelines-spark-aws-airflow"
+version = "1.0.0"
+description = "Batch data pipelines with PySpark, AWS Glue/S3/Athena and Apache Airflow over Inside Airbnb data"
 readme = "README.md"
 authors = [
     { name = "Joao", email = "joaomarcosa51@gmail.com" }
@@ -9,18 +9,28 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "apache-airflow==3.4.0",
+    "apache-airflow-providers-apache-spark>=6.3.4",
+    "apache-airflow-providers-postgres>=7.1.1",
     "pyspark>=4.3.0",
 ]
-
-[project.scripts]
-pyspark-study = "pyspark_study:main"
-
-[build-system]
-requires = ["uv_build>=0.13.9,<0.14.0"]
-build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
     "ipykernel>=7.4.0",
     "jupyterlab>=4.6.7",
+    "pytest>=8",
+    "ruff>=0.8",
 ]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

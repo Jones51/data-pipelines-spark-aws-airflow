@@ -1,15 +1,25 @@
-# Python-generated files
+# Python
 __pycache__/
 *.py[oc]
 build/
 dist/
 wheels/
 *.egg-info
-
-# Virtual environments
 .venv
+.pytest_cache/
+.ruff_cache/
 
-# Datasets (grandes demais para o Git) e saídas do Spark
+# Secrets and local configuration: never commit
+.env
+*.env
+!*.env.example
+.aws/
+*.pem
+*.key
+credentials*
+aws/glue/job-args.json
+
+# Datasets (too large for Git) and Spark outputs
 data/
 spark-warehouse/
 metastore_db/
@@ -19,5 +29,3 @@ derby.log
 # Jupyter / IDE
 .ipynb_checkpoints/
 .vscode/
-
-dags/

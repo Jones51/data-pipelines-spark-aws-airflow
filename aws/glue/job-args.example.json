@@ -1,0 +1,5 @@
+{
+    "--listings": "s3://<your-bucket>/listings/date=2026-03/2026-03-listings.csv.gz",
+    "--reviews": "s3://<your-bucket>/reviews/date=2026-03/2026-03-reviews.csv.gz",
+    "--output": "s3://<your-bucket>/reviews_per_listing/date=2026-03/"
+}
