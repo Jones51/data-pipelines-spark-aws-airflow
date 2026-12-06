@@ -223,16 +223,6 @@ uv run pytest
 
 ---
 
-## ⚠️ Known limitations
-
-- The AWS flow and the Airflow DAGs are independent: the DAGs do not call AWS
-- The S3 bucket, roles, Glue job and crawler are set up in the AWS console, not as code
-- The curated layer is written as CSV
-- Tests cover DAG integrity only, not the Spark transformations
-- Bookings are synthetic
-
----
-
 ## 📁 Project layout
 
 ```text
