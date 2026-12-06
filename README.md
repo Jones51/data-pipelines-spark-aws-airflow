@@ -1,4 +1,4 @@
-# Inside Airbnb Data Pipelines (v1) — PySpark, AWS Glue and Airflow
+# Inside Airbnb Data Pipelines — PySpark, AWS Glue and Airflow
 
 [![ci](https://github.com/Jones51/data-pipelines-spark-aws-airflow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jones51/data-pipelines-spark-aws-airflow/actions/workflows/ci.yml)
 ![Spark](https://img.shields.io/badge/Apache_Spark-4.x-E25A1C?logo=apachespark&logoColor=white)
@@ -6,23 +6,10 @@
 ![AWS](https://img.shields.io/badge/AWS-S3_·_Glue_·_Athena-232F3E?logo=amazonwebservices&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 
-```mermaid
-flowchart LR
-    subgraph LOCAL["Local · PySpark"]
-        CSV[("Inside Airbnb<br/>listings · reviews")] --> NB["Notebooks<br/>read · clean · aggregate · Spark SQL"]
-    end
-
-    subgraph AWS["AWS data lake"]
-        RAW[("S3<br/>listings/ · reviews/<br/>date=YYYY-MM")] --> GLUE["Glue Spark job<br/>reviews_per_listing"]
-        GLUE --> CURATED[("S3<br/>reviews_per_listing/<br/>date=YYYY-MM")]
-        CURATED --> CRAWLER["Glue Crawler"] --> CATALOG["Data Catalog<br/>rental_db"] --> ATHENA["Athena"]
-    end
-
-    subgraph ORCH["Orchestration · Airflow 3"]
-        PG[("Postgres<br/>bookings")] --> DAG["DAG<br/>bookings_postgres_pipeline"]
-        DAG --> SUBMIT["spark-submit<br/>bookings_per_listing"] --> OUT[("bookings per listing")]
-    end
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.png">
+  <img alt="Two independent flows: an AWS data lake with S3, Glue and Athena, and a local Airflow 3 pipeline that joins Postgres bookings with listings in Spark." src="docs/diagrams/architecture.png" width="100%">
+</picture>
 
 Batch pipelines over the [Inside Airbnb](https://insideairbnb.com/get-the-data/) London dataset, built in three layers:
 
@@ -30,11 +17,11 @@ Batch pipelines over the [Inside Airbnb](https://insideairbnb.com/get-the-data/)
 - **AWS data lake**: a Glue Spark job reads monthly partitions from S3, writes a curated, partitioned table, a crawler registers it in the Glue Data Catalog and Athena queries it
 - **Apache Airflow 3** orchestration: TaskFlow DAGs that extract bookings from Postgres, wait for the monthly listings snapshot with a sensor and run the Spark aggregation with `spark-submit`
 
-> **v1 of this pipeline.** v1 runs Spark locally and on AWS Glue, and Airflow locally. v2 will move the whole flow to AWS, with Airflow orchestrating the cloud jobs end to end ([Roadmap](#%EF%B8%8F-roadmap-v2)).
+> **Course project.** Built while following ZTM's *Data Pipelines and Cloud Data Lakes: Spark, AWS, and Airflow* ([course code](https://github.com/mushketyk/ztm-data-engineering)). The notebooks, the Spark jobs and the DAG exercises come from that material. On top of it, this repository uses Airflow 3 imports, a parameterized extract query, a Glue job that tolerates injected arguments, Postgres credentials from an untracked file, and CI with DAG integrity tests.
 
 ## 🎯 Business problem
 
-A short-term rental platform publishes a monthly snapshot of its listings and reviews, and receives a continuous stream of bookings. The questions are which listings attract the most reviews each month, and how many bookings each listing receives, minute by minute, enriched with the listing's name and price. The raw files are large, multi-line CSVs (the reviews file alone is ~700 MB uncompressed), so the processing runs on Spark.
+The scenario: a short-term rental platform publishes a monthly snapshot of its listings and reviews, and receives a continuous stream of bookings (**synthetic** in this project). The questions are which listings attract the most reviews each month, and how many bookings each listing receives, minute by minute, enriched with the listing's name and price. The raw files are large CSVs with multi-line text fields, processed with Spark.
 
 ## 🧰 What I built
 
@@ -76,22 +63,10 @@ listings = spark.read.csv(
 
 ## ☁️ AWS data lake
 
-```mermaid
-flowchart LR
-    subgraph S3["S3 bucket"]
-        L["listings/date=YYYY-MM/"]
-        R["reviews/date=YYYY-MM/"]
-        APP["apps/reviews_per_listing.py"]
-        OUT["reviews_per_listing/date=YYYY-MM/"]
-        AR["athena-results/<br/>expires after 7 days"]
-    end
-    L --> JOB["Glue Spark job<br/>(IAM role, no access keys)"]
-    R --> JOB
-    APP -. script .-> JOB
-    JOB --> OUT
-    OUT --> CR["Glue Crawler"] --> DB["Data Catalog<br/>rental_db.reviews_per_listing"]
-    DB --> ATH["Athena"] --> AR
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/aws-data-lake-dark.png">
+  <img alt="AWS data lake: listings and reviews in S3, a Glue Spark job, a curated monthly partition, a crawler, Athena and query results that expire in seven days." src="docs/diagrams/aws-data-lake.png" width="100%">
+</picture>
 
 Raw files land in S3 under one prefix per dataset and one Hive-style partition per monthly snapshot. The Glue job receives the paths as job arguments, so the same script processes any month:
 
@@ -139,12 +114,10 @@ Three TaskFlow DAGs, each adding one concept on top of the previous one:
 | [`bookings_spark_pipeline`](dags/bookings_per_listing.py) | every minute | generate bookings → `spark-submit` | `SparkSubmitOperator`, Jinja-templated arguments |
 | [`bookings_postgres_pipeline`](dags/bookings_per_listing_postgres.py) | every minute | Postgres extract + listings sensor → `spark-submit` | `PostgresHook`, `FileSensor`, fan-in dependencies |
 
-```mermaid
-flowchart LR
-    A["read_bookings_from_postgres<br/>PostgresHook · last closed minute → CSV"] --> C["process_listings_and_bookings<br/>SparkSubmitOperator"]
-    B["wait_for_listings_file<br/>FileSensor · monthly snapshot"] --> C
-    C --> D[("bookings_per_listing/<br/>YYYY-MM-DD_HH-MM/")]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/airflow-dag-dark.png">
+  <img alt="bookings_postgres_pipeline: a Postgres extract and a file sensor both feed a spark-submit task that counts bookings per listing." src="docs/diagrams/airflow-dag.png" width="100%">
+</picture>
 
 `bookings_postgres_pipeline` reads the bookings of the minute that has just closed with a **parameterized** query, waits for the month's listings snapshot (the sensor runs in `reschedule` mode, so it frees its worker slot between checks) and joins both in Spark ([`jobs/bookings_per_listing.py`](jobs/bookings_per_listing.py)) to count bookings per listing with its name and price.
 
@@ -201,18 +174,25 @@ export AIRFLOW_HOME=~/airflow
 export AIRFLOW__CORE__DAGS_FOLDER="$PWD/dags"
 export AIRFLOW__CORE__LOAD_EXAMPLES=False
 
-# Postgres: set your own password in docker/.env first
+# Postgres: copy the template, then set your own password in docker/.env
 cp docker/.env.example docker/.env
 docker compose -f docker/docker-compose.yaml up -d
 
 # Connections, reading the credentials from docker/.env
 set -a; . docker/.env; set +a
+uv run airflow db migrate
 uv run airflow connections add postgres_bookings --conn-type postgres \
     --conn-host localhost --conn-port 5432 --conn-schema "$POSTGRES_DB" \
     --conn-login "$POSTGRES_USER" --conn-password "$POSTGRES_PASSWORD"
 uv run airflow connections add spark_booking --conn-type spark \
     --conn-host local --conn-extra '{"deploy_mode": "client"}'
 uv run airflow connections add local_fs --conn-type fs --conn-extra '{"path": "/"}'
+
+# Synthetic bookings (UTC) covering the minutes around now
+docker exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "
+  INSERT INTO bookings (listing_id, user_id, booking_time, status)
+  SELECT 13913, 1000 + g, (now() AT TIME ZONE 'utc') + make_interval(secs => g * 20), 'confirmed'
+  FROM generate_series(-30, 90) AS g;"
 
 # Monthly listings snapshot expected by the Spark task
 mkdir -p /tmp/data/listings/$(date -u +%Y-%m)
@@ -245,15 +225,13 @@ uv run pytest
 
 ---
 
-## 🗺️ Roadmap (v2)
+## ⚠️ Known limitations
 
-v2 turns these pieces into one end-to-end pipeline on AWS:
-
-- Airflow triggering the cloud jobs: S3 sensors for new monthly snapshots, Glue job and crawler operators
-- Columnar storage (Parquet) for the curated layer instead of CSV
-- Data quality checks between layers
-- Infrastructure as code for the bucket, roles, Glue job and crawler
-- CI that deploys the job scripts to S3
+- The AWS flow and the Airflow DAGs are independent: the DAGs do not call AWS
+- The S3 bucket, roles, Glue job and crawler are set up in the AWS console, not as code
+- The curated layer is written as CSV
+- Tests cover DAG integrity only, not the Spark transformations
+- Bookings are synthetic
 
 ---
 
@@ -264,6 +242,7 @@ v2 turns these pieces into one end-to-end pipeline on AWS:
 ├── .github/workflows/ci.yml   # ruff + DAG integrity tests
 ├── aws/glue/                  # Glue job arguments template
 ├── dags/                      # Airflow 3 DAGs
+├── docs/diagrams/             # architecture diagrams (light and dark)
 ├── docker/                    # Postgres (Compose) + .env.example
 ├── img/                       # screenshots
 ├── jobs/                      # Spark jobs: Glue (reviews) and spark-submit (bookings)
@@ -275,4 +254,4 @@ v2 turns these pieces into one end-to-end pipeline on AWS:
 
 ---
 
-Data: [Inside Airbnb](https://insideairbnb.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Airflow DAGs build on examples from the [ZTM Data Engineering repository](https://github.com/mushketyk/ztm-data-engineering).
+Data: [Inside Airbnb](https://insideairbnb.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Course material: [ZTM Data Engineering repository](https://github.com/mushketyk/ztm-data-engineering).
