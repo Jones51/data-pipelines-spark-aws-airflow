@@ -17,15 +17,13 @@ Batch pipelines over the [Inside Airbnb](https://insideairbnb.com/get-the-data/)
 - **AWS data lake**: a Glue Spark job reads monthly partitions from S3, writes a curated, partitioned table, a crawler registers it in the Glue Data Catalog and Athena queries it
 - **Apache Airflow 3** orchestration: TaskFlow DAGs that extract bookings from Postgres, wait for the monthly listings snapshot with a sensor and run the Spark aggregation with `spark-submit`
 
-> **Course project.** Built while following ZTM's *Data Pipelines and Cloud Data Lakes: Spark, AWS, and Airflow* ([course code](https://github.com/mushketyk/ztm-data-engineering)). The notebooks, the Spark jobs and the DAG exercises come from that material. On top of it, this repository uses Airflow 3 imports, a parameterized extract query, a Glue job that tolerates injected arguments, Postgres credentials from an untracked file, and CI with DAG integrity tests.
-
 ## 🎯 Business problem
 
 The scenario: a short-term rental platform publishes a monthly snapshot of its listings and reviews, and receives a continuous stream of bookings (**synthetic** in this project). The questions are which listings attract the most reviews each month, and how many bookings each listing receives, minute by minute, enriched with the listing's name and price. The raw files are large CSVs with multi-line text fields, processed with Spark.
 
-## 🧰 What I built
+## 🧰 What's inside
 
-| What I built | How | Where to look |
+| Component | How | Where to look |
 | --- | --- | --- |
 | **Spark processing** | DataFrame API and Spark SQL over multi-line CSVs: schema inspection, price parsing with `regexp_replace`, filters, `distinct`, `groupBy`/`agg`, joins | [`notebooks/`](notebooks/) |
 | **Glue Spark job** | `reviews_per_listing`: joins monthly listings and reviews from S3 and writes an idempotent (`overwrite`) monthly partition | [`jobs/reviews_per_listing.py`](jobs/reviews_per_listing.py) |
@@ -254,4 +252,4 @@ uv run pytest
 
 ---
 
-Data: [Inside Airbnb](https://insideairbnb.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Course material: [ZTM Data Engineering repository](https://github.com/mushketyk/ztm-data-engineering).
+Data: [Inside Airbnb](https://insideairbnb.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reference: [ZTM Data Engineering repository](https://github.com/mushketyk/ztm-data-engineering).
